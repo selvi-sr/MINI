@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mini Crossword Game</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: #f5f5f5;
+            padding: 20px;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 500px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 1.1rem;
+        }
+
+        .completion-message {
+            background-color: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .completion-message.hidden {
+            display: none;
+        }
+
+        .current-clue {
+            background-color: #e3f2fd;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 4px solid #2196f3;
+        }
+
+        .current-clue p {
+            font-weight: 600;
+            color: #1565c0;
+            margin: 0;
+        }
+
+        .grid-container {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 30px;
+        }
+
+        .crossword-grid {
+            border: 3px solid #333;
+            background: white;
+            display: inline-block;
+        }
+
+        .grid-row {
+            display: flex;
+        }
+
+        .grid-cell {
+            position: relative;
+            width: 40px;
+            height: 40px;
+        }
+
+        .grid-cell.blocked {
+            background-color: #333;
+            border: 1px solid #333;
+        }
+
+        .grid-cell input {
+            width: 100%;
+            height: 100%;
+            border: 1px solid #999;
+            text-align: center;
+            font-size: 18px;
+            font-weight: bold;
+            text-transform: uppercase;
+            outline: none;
+            background: white;
+        }
+
+        .grid-cell input:focus {
+            background-color: #bbdefb;
+            border-color: #2196f3;
+            box-shadow: 0 0 0 2px rgba(33, 150, 243, 0.3);
+        }
+
+        .grid-cell input.selected {
+            background-color: #bbdefb;
+            border-color: #2196f3;
+        }
+
+        .grid-cell input.highlighted {
+            background-color: #e3f2fd;
+        }
+
+        .cell-number {
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            font-size: 12px;
+            font-weight: bold;
+            color: #333;
+            pointer-events: none;
+            line-height: 1;
+        }
+
+        .direction-toggle {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 30px;
+        }
+
+        .toggle-buttons {
+            background-color: #f5f5f5;
+            border-radius: 8px;
+            padding: 4px;
+            display: flex;
+        }
+
+        .toggle-button {
+            padding: 10px 20px;
+            border: none;
+            background: none;
+            cursor: pointer;
+            border-radius: 6px;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .toggle-button.active {
+            background-color: #2196f3;
+            color: white;
+        }
+
+        .toggle-button:not(.active):hover {
+            background-color: #e0e0e0;
+        }
+
+        .clues-section {
+            margin-bottom: 30px;
+        }
+
+        .clues-title {
+            font-size: 1.3rem;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .clue-item {
+            padding: 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            margin-bottom: 4px;
+            transition: background-color 0.2s;
+            border: 1px solid transparent;
+        }
+
+        .clue-item:hover {
+            background-color: #f5f5f5;
+        }
+
+        .clue-item.active {
+            background-color: #e3f2fd;
+            border-color: #90caf9;
+        }
+
+        .clue-number {
+            font-weight: bold;
+            color: #1976d2;
+        }
+
+        .game-controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .control-button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .reset-button {
+            background-color: #757575;
+            color: white;
+        }
+
+        .reset-button:hover {
+            background-color: #616161;
+        }
+
+        .hint-button {
+            background-color: #ff9800;
+            color: white;
+        }
+
+        .hint-button:hover {
+            background-color: #f57c00;
+        }
+
+        .play-again-button {
+            background-color: #4caf50;
+            color: white;
+            margin-top: 10px;
+        }
+
+        .play-again-button:hover {
+            background-color: #388e3c;
+        }
+
+        .instructions {
+            background-color: #f9f9f9;
+            padding: 20px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            color: #666;
+        }
+
+        .instructions h4 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .instructions ul {
+            list-style: disc;
+            padding-left: 20px;
+        }
+
+        .instructions li {
+            margin-bottom: 5px;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 20px;
+                margin: 10px;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .grid-cell {
+                width: 35px;
+                height: 35px;
+            }
+            
+            .grid-cell input {
+                font-size: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>Mini Crossword</h1>
+            <p>Fill in the grid using the clues below</p>
+        </div>
+
+        <!-- Game Complete Message -->
+        <div id="completion-message" class="completion-message hidden">
+            <p><strong>🎉 Puzzle Complete!</strong></p>
+            <p id="solve-time"></p>
+            <button id="play-again-button" class="control-button play-again-button">Play Again</button>
+        </div>
+
+        <!-- Current Clue Display -->
+        <div id="current-clue" class="current-clue">
+            <p id="current-clue-text">Select a cell to see the clue</p>
+        </div>
+
+        <!-- Crossword Grid -->
+        <div class="grid-container">
+            <div id="crossword-grid" class="crossword-grid">
+                <!-- Grid will be generated by JavaScript -->
+            </div>
+        </div>
+
+        <!-- Direction Toggle -->
+        <div class="direction-toggle">
+            <div class="toggle-buttons">
+                <button id="across-button" class="toggle-button active">Across</button>
+                <button id="down-button" class="toggle-button">Down</button>
+            </div>
+        </div>
+
+        <!-- Clues -->
+        <div class="clues-section">
+            <div>
+                <h3 class="clues-title">Across</h3>
+                <div id="across-clues">
+                    <!-- Across clues will be generated by JavaScript -->
+                </div>
+            </div>
+
+            <div style="margin-top: 25px;">
+                <h3 class="clues-title">Down</h3>
+                <div id="down-clues">
+                    <!-- Down clues will be generated by JavaScript -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Game Controls -->
+        <div class="game-controls">
+            <button id="reset-button" class="control-button reset-button">Reset</button>
+            <button id="hint-button" class="control-button hint-button">Hint</button>
+        </div>
+
+        <!-- Instructions -->
+        <div class="instructions">
+            <h4>How to play:</h4>
+            <ul>
+                <li>Click a cell to select it and choose across/down direction</li>
+                <li>Type letters to fill in answers</li>
+                <li>Use arrow keys or click to navigate</li>
+                <li>Letters auto-advance to the next cell</li>
+                <li>Click clues to jump to that word</li>
+                <li>Backspace moves to the previous cell</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        // Puzzle data
+        const puzzleData = {
+            grid: [
+                ['T', 'R', 'A', 'I', 'L'],
+                ['H', '', 'P', '', 'A'],
+                ['R', 'O', 'P', 'E', 'M'],
+                ['E', '', 'P', '', 'B'],
+                ['E', 'A', 'T', 'E', 'R']
+            ],
+            solution: [
+                ['T', 'R', 'A', 'I', 'L'],
+                ['H', '', 'P', '', 'A'],
+                ['R', 'O', 'P', 'E', 'M'],
+                ['E', '', 'P', '', 'B'],
+                ['E', 'A', 'T', 'E', 'R']
+            ],
+            clues: {
+                across: [
+                    { number: 1, clue: "Hiking path", answer: "TRAIL", startRow: 0, startCol: 0, length: 5 },
+                    { number: 3, clue: "Climbing cord", answer: "ROPE", startRow: 2, startCol: 1, length: 4 },
+                    { number: 4, clue: "One who consumes", answer: "EATER", startRow: 4, startCol: 0, length: 5 }
+                ],
+                down: [
+                    { number: 1, clue: "Number after two", answer: "THREE", startRow: 0, startCol: 0, length: 5 },
+                    { number: 2, clue: "Fruit used in guacamole", answer: "APPLE", startRow: 0, startCol: 4, length: 5 },
+                    { number: 5, clue: "Fruit (reversed)", answer: "ELPPA", startRow: 0, startCol: 2, length: 5 }
+                ]
+            }
+        };
+
+        // Game state
+        let userGrid = [];
+        let selectedCell = { row: 0, col: 0 };
+        let selectedDirection = 'across';
+        let gameComplete = false;
+        let startTime = Date.now();
+        let solveTime = null;
+
+        // Initialize the game
+        function initGame() {
+            // Initialize user grid
+            userGrid = puzzleData.grid.map(row => row.map(cell => cell === '' ? '' : ''));
+            
+            // Reset game state
+            selectedCell = { row: 0, col: 0 };
+            selectedDirection = 'across';
+            gameComplete = false;
+            startTime = Date.now();
+            solveTime = null;
+
+            // Generate the grid HTML
+            generateGrid();
+            generateClues();
+            updateCurrentClue();
+            
+            // Hide completion message
+            document.getElementById('completion-message').classList.add('hidden');
+
+            // Set up event listeners
+            setupEventListeners();
+
+            // Focus first cell
+            setTimeout(() => {
+                const firstCell = document.querySelector('.grid-cell input');
+                if (firstCell) firstCell.focus();
+            }, 100);
+        }
+
+        function generateGrid() {
+            const gridContainer = document.getElementById('crossword-grid');
+            gridContainer.innerHTML = '';
+
+            puzzleData.grid.forEach((row, rowIndex) => {
+                const rowDiv = document.createElement('div');
+                rowDiv.className = 'grid-row';
+
+                row.forEach((cell, colIndex) => {
+                    const cellDiv = document.createElement('div');
+                    cellDiv.className = 'grid-cell';
+
+                    if (cell === '') {
+                        // Blocked cell
+                        cellDiv.classList.add('blocked');
+                    } else {
+                        // Regular cell
+                        const input = document.createElement('input');
+                        input.type = 'text';
+                        input.maxLength = 1;
+                        input.id = `cell-${rowIndex}-${colIndex}`;
+                        input.dataset.row = rowIndex;
+                        input.dataset.col = colIndex;
+
+                        // Add cell number if this is the start of a word
+                        const acrossClue = puzzleData.clues.across.find(
+                            clue => clue.startRow === rowIndex && clue.startCol === colIndex
+                        );
+                        const downClue = puzzleData.clues.down.find(
+                            clue => clue.startRow === rowIndex && clue.startCol === colIndex
+                        );
+
+                        if (acrossClue || downClue) {
+                            const numberSpan = document.createElement('span');
+                            numberSpan.className = 'cell-number';
+                            numberSpan.textContent = (acrossClue || downClue).number;
+                            cellDiv.appendChild(numberSpan);
+                        }
+
+                        cellDiv.appendChild(input);
+                    }
+
+                    rowDiv.appendChild(cellDiv);
+                });
+
+                gridContainer.appendChild(rowDiv);
+            });
+        }
+
+        function generateClues() {
+            // Generate across clues
+            const acrossContainer = document.getElementById('across-clues');
+            acrossContainer.innerHTML = '';
+            puzzleData.clues.across.forEach(clue => {
+                const clueDiv = document.createElement('div');
+                clueDiv.className = 'clue-item';
+                clueDiv.id = `across-clue-${clue.number}`;
+                clueDiv.innerHTML = `<span class="clue-number">${clue.number}.</span> ${clue.clue}`;
+                clueDiv.onclick = () => selectClue(clue, 'across');
+                acrossContainer.appendChild(clueDiv);
+            });
+
+            // Generate down clues
+            const downContainer = document.getElementById('down-clues');
+            downContainer.innerHTML = '';
+            puzzleData.clues.down.forEach(clue => {
+                const clueDiv = document.createElement('div');
+                clueDiv.className = 'clue-item';
+                clueDiv.id = `down-clue-${clue.number}`;
+                clueDiv.innerHTML = `<span class="clue-number">${clue.number}.</span> ${clue.clue}`;
+                clueDiv.onclick = () => selectClue(clue, 'down');
+                downContainer.appendChild(clueDiv);
+            });
+        }
+
+        function setupEventListeners() {
+            // Cell input listeners
+            document.querySelectorAll('.grid-cell input').forEach(input => {
+                input.addEventListener('input', handleCellInput);
+                input.addEventListener('click', handleCellClick);
+                input.addEventListener('keydown', handleKeyDown);
+                input.addEventListener('focus', handleCellFocus);
+            });
+
+            // Direction toggle buttons
+            document.getElementById('across-button').addEventListener('click', () => setDirection('across'));
+            document.getElementById('down-button').addEventListener('click', () => setDirection('down'));
+
+            // Control buttons
+            document.getElementById('reset-button').addEventListener('click', resetGame);
+            document.getElementById('hint-button').addEventListener('click', giveHint);
+            document.getElementById('play-again-button').addEventListener('click', resetGame);
+        }
+
+        function handleCellInput(event) {
+            const input = event.target;
+            const row = parseInt(input.dataset.row);
+            const col = parseInt(input.dataset.col);
+            const value = event.target.value.toUpperCase();
+
+            // Update user grid
+            userGrid[row][col] = value;
+            input.value = value;
+
+            // Check if puzzle is complete
+            checkCompletion();
+
+            // Auto-advance to next cell if input provided
+            if (value && !gameComplete) {
+                moveToNextCell(row, col);
+            }
+
+            updateCurrentClue();
+        }
+
+        function handleCellClick(event) {
+            const input = event.target;
+            const row = parseInt(input.dataset.row);
+            const col = parseInt(input.dataset.col);
+
+            // Toggle direction if clicking the same cell
+            if (selectedCell.row === row && selectedCell.col === col) {
+                toggleDirection();
+            }
+
+            selectedCell = { row, col };
+            updateHighlighting();
+            updateCurrentClue();
+        }
+
+        function handleCellFocus(event) {
+            const input = event.target;
+            const row = parseInt(input.dataset.row);
+            const col = parseInt(input.dataset.col);
+            
+            selectedCell = { row, col };
+            updateHighlighting();
+            updateCurrentClue();
+        }
+
+        function handleKeyDown(event) {
+            const input = event.target;
+            const row = parseInt(input.dataset.row);
+            const col = parseInt(input.dataset.col);
+
+            if (event.key === 'Backspace' && !input.value) {
+                moveToPreviousCell(row, col);
+            } else if (event.key === 'ArrowLeft') {
+                event.preventDefault();
+                moveToAdjacentCell(row, col, 'left');
+            } else if (event.key === 'ArrowRight') {
+                event.preventDefault();
+                moveToAdjacentCell(row, col, 'right');
+            } else if (event.key === 'ArrowUp') {
+                event.preventDefault();
+                moveToAdjacentCell(row, col, 'up');
+            } else if (event.key === 'ArrowDown') {
+                event.preventDefault();
+                moveToAdjacentCell(row, col, 'down');
+            }
+        }
+
+        function moveToNextCell(row, col) {
+            let nextRow = row;
+            let nextCol = col;
+
+            if (selectedDirection === 'across') {
+                nextCol = col + 1;
+                if (nextCol >= 5 || puzzleData.grid[row][nextCol] === '') {
+                    // Find next across word
+                    outer: for (let r = row; r < 5; r++) {
+                        for (let c = (r === row ? 0 : 0); c < 5; c++) {
+                            if (puzzleData.grid[r][c] !== '' && (r !== row || c > col)) {
+                                nextRow = r;
+                                nextCol = c;
+                                break outer;
+                            }
+                        }
+                    }
+                }
+            } else {
+                nextRow = row + 1;
+                if (nextRow >= 5 || puzzleData.grid[nextRow][col] === '') {
+                    // Find next down word
+                    outer: for (let c = col; c < 5; c++) {
+                        for (let r = (c === col ? 0 : 0); r < 5; r++) {
+                            if (puzzleData.grid[r][c] !== '' && (c !== col || r > row)) {
+                                nextRow = r;
+                                nextCol = c;
+                                break outer;
+                            }
+                        }
+                    }
+                }
+            }
+
+            focusCell(nextRow, nextCol);
+        }
+
+        function moveToPreviousCell(row, col) {
+            let prevRow = row;
+            let prevCol = col;
+
+            if (selectedDirection === 'across') {
+                prevCol = col - 1;
+                if (prevCol < 0 || puzzleData.grid[row][prevCol] === '') {
+                    return;
+                }
+            } else {
+                prevRow = row - 1;
+                if (prevRow < 0 || puzzleData.grid[prevRow][col] === '') {
+                    return;
+                }
+            }
+
+            focusCell(prevRow, prevCol);
+        }
+
+        function moveToAdjacentCell(row, col, direction) {
+            let newRow = row;
+            let newCol = col;
+
+            switch (direction) {
+                case 'left': newCol = col - 1; break;
+                case 'right': newCol = col + 1; break;
+                case 'up': newRow = row - 1; break;
+                case 'down': newRow = row + 1; break;
+            }
+
+            if (newRow >= 0 && newRow < 5 && newCol >= 0 && newCol < 5 && puzzleData.grid[newRow][newCol] !== '') {
+                focusCell(newRow, newCol);
+            }
+        }
+
+        function focusCell(row, col) {
+            const cellId = `cell-${row}-${col}`;
+            const input = document.getElementById(cellId);
+            if (input) {
+                selectedCell = { row, col };
+                input.focus();
+                updateHighlighting();
+                updateCurrentClue();
+            }
+        }
+
+        function toggleDirection() {
+            selectedDirection = selectedDirection === 'across' ? 'down' : 'across';
+            setDirection(selectedDirection);
+        }
+
+        function setDirection(direction) {
+            selectedDirection = direction;
+            
+            // Update button states
+            document.getElementById('across-button').classList.toggle('active', direction === 'across');
+            document.getElementById('down-button').classList.toggle('active', direction === 'down');
+            
+            updateHighlighting();
+            updateCurrentClue();
+        }
+
+        function updateHighlighting() {
+            // Clear all highlighting
+            document.querySelectorAll('.grid-cell input').forEach(input => {
+                input.classList.remove('selected', 'highlighted');
+            });
+
+            // Highlight selected cell
+            const selectedInput = document.getElementById(`cell-${selectedCell.row}-${selectedCell.col}`);
+            if (selectedInput) {
+                selectedInput.classList.add('selected');
+            }
+
+            // Highlight current word
+            const currentClue = getCurrentClue();
+            if (currentClue) {
+                for (let i = 0; i < currentClue.length; i++) {
+                    let cellRow, cellCol;
+                    if (selectedDirection === 'across') {
+                        cellRow = currentClue.startRow;
+                        cellCol = currentClue.startCol + i;
+                    } else {
+                        cellRow = currentClue.startRow + i;
+                        cellCol = currentClue.startCol;
+                    }
+
+                    const input = document.getElementById(`cell-${cellRow}-${cellCol}`);
+                    if (input && !(cellRow === selectedCell.row && cellCol === selectedCell.col)) {
+                        input.classList.add('highlighted');
+                    }
+                }
+            }
+        }
+
+        function updateCurrentClue() {
+            const currentClue = getCurrentClue();
+            const clueText = document.getElementById('current-clue-text');
+            
+            if (currentClue) {
+                clueText.textContent = `${currentClue.number} ${selectedDirection}: ${currentClue.clue}`;
+                
+                // Highlight active clue
+                document.querySelectorAll('.clue-item').forEach(clue => clue.classList.remove('active'));
+                const activeClueElement = document.getElementById(`${selectedDirection}-clue-${currentClue.number}`);
+                if (activeClueElement) {
+                    activeClueElement.classList.add('active');
+                }
+            } else {
+                clueText.textContent = 'Select a cell to see the clue';
+            }
+        }
+
+        function getCurrentClue() {
+            const { row, col } = selectedCell;
+            const clues = puzzleData.clues[selectedDirection];
+            
+            return clues.find(clue => {
+                if (selectedDirection === 'across') {
+                    return clue.startRow === row && col >= clue.startCol && col < clue.startCol + clue.length;
+                } else {
+                    return clue.startCol === col && row >= clue.startRow && row < clue.startRow + clue.length;
+                }
+            });
+        }
+
+        function selectClue(clue, direction) {
+            selectedDirection = direction;
+            selectedCell = { row: clue.startRow, col: clue.startCol };
+            
+            setDirection(direction);
+            focusCell(clue.startRow, clue.startCol);
+        }
+
+        function checkCompletion() {
+            const isComplete = puzzleData.solution.every((row, rowIndex) =>
+                row.every((cell, colIndex) => {
+                    if (cell === '') return true;
+                    return userGrid[rowIndex][colIndex] === cell;
+                })
+            );
+
+            if (isComplete && !gameComplete) {
+                gameComplete = true;
+                solveTime = Math.floor((Date.now() - startTime) / 1000);
+                showCompletion();
+            }
+        }
+
+        function showCompletion() {
+            const completionDiv = document.getElementById('completion-message');
+            const solveTimeDiv = document.getElementById('solve-time');
+            
+            const minutes = Math.floor(solveTime / 60);
+            const seconds = solveTime % 60;
+            solveTimeDiv.textContent = `Time: ${minutes}:${seconds.toString().padStart(2, '0')}`;
+            
+            completionDiv.classList.remove('hidden');
+        }
+
+        function resetGame() {
+            initGame();
+        }
+
+        function giveHint() {
+            // Find first empty cell and fill it with correct answer
+            for (let row = 0; row < 5; row++) {
+                for (let col = 0; col < 5; col++) {
+                    if (puzzleData.solution[row][col] !== '' && userGrid[row][col] === '') {
+                        const input = document.getElementById(`cell-${row}-${col}`);
+                        if (input) {
+                            input.value = puzzleData.solution[row][col];
+                            userGrid[row][col] = puzzleData.solution[row][col];
+                            checkCompletion();
+                            return;
+                        }
+                    }
+                }
+            }
+        }
+
+        // Start the game when page loads
+        document.addEventListener('DOMContentLoaded', initGame);
+    </script>
+</body>
+</html>
